@@ -7,15 +7,15 @@ This is a **Next.js (App Router) + TypeScript + Tailwind PWA** prototype. State 
 ## Run it
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000  (redirects to /feed)
+bun install
+bun run dev        # http://localhost:3000  (redirects to /feed)
 ```
 
 Production build / start:
 
 ```bash
-npm run build
-npm start
+bun run build
+bun run start
 ```
 
 Open on a phone (same network) or use browser devtools device mode. On a phone you can **Add to Home Screen** to install it as a PWA.
