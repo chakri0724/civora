@@ -1,12 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCivora } from "@/lib/store";
 import { requestAuth } from "@/components/AppShell";
 import { CATEGORIES, SEV_CADENCE_DAYS, SEV_NAME } from "@/lib/ladder";
 import { medianDays, HISTORY } from "@/lib/severity";
 import type { Severity } from "@/lib/types";
+import { ALLOWED_IMAGE_TYPES, MAX_INPUT_PHOTO_BYTES, compressPhoto } from "@/utils/photo";
+
+const MAX_PHOTOS = 4;
+const MIN_TITLE_LENGTH = 5;
+const MAX_TITLE_LENGTH = 120;
+const MAX_DESCRIPTION_LENGTH = 2000;
+
+interface PhotoAttachment {
+  src: string;
+  metadataKey: string;
+  name: string;
+}
 
 export default function ReportPage() {
   const router = useRouter();
@@ -17,28 +29,88 @@ export default function ReportPage() {
   const [cat, setCat] = useState<string>(CATEGORIES[0]);
   const [sev, setSev] = useState<Severity>(2);
   const [desc, setDesc] = useState("");
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<PhotoAttachment[]>([]);
+  const [photoError, setPhotoError] = useState("");
+  const [titleError, setTitleError] = useState("");
+  const [processingPhotos, setProcessingPhotos] = useState(0);
+  const pendingPhotoKeys = useRef(new Set<string>());
 
   function handleFiles(files: FileList | null) {
     if (!files) return;
+    const errors: string[] = [];
+    const batchKeys = new Set<string>();
+    setPhotoError("");
     Array.from(files).forEach((f) => {
-      if (!f.type.startsWith("image/")) return;
-      const r = new FileReader();
-      r.onload = (e) => setPhotos((p) => [...p, e.target?.result as string]);
-      r.readAsDataURL(f);
+      if (!ALLOWED_IMAGE_TYPES.has(f.type)) {
+        errors.push(`${f.name}: choose a JPEG, PNG, or WebP image.`);
+        return;
+      }
+      if (f.size > MAX_INPUT_PHOTO_BYTES) {
+        errors.push(`${f.name}: the original photo must be 20 MB or smaller.`);
+        return;
+      }
+      const metadataKey = `${f.name}\u0000${f.type}\u0000${f.size}\u0000${f.lastModified}`;
+      if (batchKeys.has(metadataKey) || pendingPhotoKeys.current.has(metadataKey)) return;
+      const isReplacement = photos.some((photo) => photo.metadataKey === metadataKey);
+      const pendingNewPhotos = [...pendingPhotoKeys.current].filter(
+        (key) => !photos.some((photo) => photo.metadataKey === key)
+      ).length;
+      if (!isReplacement && photos.length + pendingNewPhotos >= MAX_PHOTOS) {
+        errors.push(`You can attach up to ${MAX_PHOTOS} photos per issue.`);
+        return;
+      }
+      batchKeys.add(metadataKey);
+      pendingPhotoKeys.current.add(metadataKey);
+      setProcessingPhotos((count) => count + 1);
+      void compressPhoto(f)
+        .then((src) =>
+          setPhotos((current) => {
+            // The compressed image is a stable content fingerprint for repeated selections,
+            // including when camera/file-picker metadata differs between selections.
+            const existingIndex = current.findIndex(
+              (photo) => photo.metadataKey === metadataKey || photo.src === src
+            );
+            const attachment = { src, metadataKey, name: f.name };
+            if (existingIndex < 0) return [...current, attachment];
+            const next = [...current];
+            next[existingIndex] = attachment;
+            return next;
+          })
+        )
+        .catch((error: unknown) => {
+          const message = error instanceof Error ? error.message : "the image could not be processed.";
+          setPhotoError((current) => [current, `${f.name}: ${message}`].filter(Boolean).join(" "));
+        })
+        .finally(() => {
+          pendingPhotoKeys.current.delete(metadataKey);
+          setProcessingPhotos((count) => Math.max(0, count - 1));
+        });
     });
+    if (errors.length) setPhotoError(errors.join(" "));
   }
 
   function submit() {
+    if (processingPhotos > 0) {
+      setPhotoError("Please wait for photo compression to finish before filing.");
+      return;
+    }
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length < MIN_TITLE_LENGTH || trimmedTitle.length > MAX_TITLE_LENGTH) {
+      setTitleError(`Title must be ${MIN_TITLE_LENGTH}–${MAX_TITLE_LENGTH} characters after trimming.`);
+      return;
+    }
+    setTitleError("");
     if (!user.verified) {
       requestAuth();
       return;
     }
-    fileIssue({ title, cat, declaredSev: sev, desc, photos });
+    fileIssue({ title: trimmedTitle, cat, declaredSev: sev, desc: desc.trim(), photos: photos.map((photo) => photo.src) });
     setTitle("");
     setDesc("");
     setPhotos([]);
+    pendingPhotoKeys.current.clear();
     setSev(2);
+    setPhotoError("");
     router.push("/feed");
   }
 
@@ -64,7 +136,17 @@ export default function ReportPage() {
             <circle cx="12" cy="13" r="3.2" />
           </svg>
           Take photo
-          <input type="file" accept="image/*" capture="environment" multiple className="hidden" onChange={(e) => handleFiles(e.target.files)} />
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            capture="environment"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              handleFiles(e.currentTarget.files);
+              e.currentTarget.value = "";
+            }}
+          />
         </label>
         <label className="flex-1 border-[1.5px] border-dashed border-line bg-paper rounded-xl py-4 px-2.5 flex flex-col items-center gap-1.5 text-muted text-xs font-semibold active:border-ladder cursor-pointer">
           <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={1.9}>
@@ -72,17 +154,33 @@ export default function ReportPage() {
             <path d="M4 15l4-4 3 3 4-5 5 6" />
           </svg>
           Upload
-          <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleFiles(e.target.files)} />
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              handleFiles(e.currentTarget.files);
+              e.currentTarget.value = "";
+            }}
+          />
         </label>
       </div>
+      <div className="text-[10.5px] text-muted mb-1" aria-live="polite">
+        JPEG, PNG, or WebP · up to {MAX_PHOTOS} photos · originals up to {MAX_INPUT_PHOTO_BYTES / (1024 * 1024)} MB; compressed before storing
+      </div>
+      <div className="text-[10.5px] text-muted mb-1">Selecting the same file again replaces its existing attachment.</div>
+      {photoError && <div role="alert" className="text-[11px] text-red-700 mb-2">{photoError}</div>}
       {photos.length > 0 && (
         <div className="flex gap-2 flex-wrap mt-2.5">
-          {photos.map((src, i) => (
-            <div key={i} className="relative w-[70px] h-[70px] rounded-xl overflow-hidden border border-line">
+          {photos.map(({ src, metadataKey, name }, i) => (
+            <div key={metadataKey} className="relative w-[70px] h-[70px] rounded-xl overflow-hidden border border-line">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`attachment ${i + 1}`} className="w-full h-full object-cover" />
+              <img src={src} alt={`attachment ${i + 1}: ${name}`} className="w-full h-full object-cover" />
               <button
+                type="button"
                 onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))}
+                aria-label={`Remove photo ${name}`}
                 className="absolute top-1 right-1 w-5 h-5 rounded-full bg-ink/70 text-white text-[13px] flex items-center justify-center"
               >
                 ×
@@ -96,10 +194,20 @@ export default function ReportPage() {
         <label className="block text-[11px] uppercase tracking-wide text-muted font-bold mb-1.5">What&apos;s wrong</label>
         <input
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            if (titleError) setTitleError("");
+          }}
+          maxLength={MAX_TITLE_LENGTH}
+          aria-invalid={Boolean(titleError)}
+          aria-describedby={titleError ? "issue-title-error" : undefined}
           placeholder="e.g. Streetlight out on 4th Cross"
           className="w-full text-base bg-paper border border-line rounded-xl px-3 py-3 outline-none focus:border-ladder"
         />
+        <div className="flex justify-between text-[10.5px] text-muted mt-1">
+          {titleError ? <span id="issue-title-error" role="alert" className="text-red-700">{titleError}</span> : <span>Enter {MIN_TITLE_LENGTH}–{MAX_TITLE_LENGTH} characters.</span>}
+          <span>{title.length}/{MAX_TITLE_LENGTH}</span>
+        </div>
       </div>
 
       <div className="mt-3.5">
@@ -130,9 +238,11 @@ export default function ReportPage() {
         <textarea
           value={desc}
           onChange={(e) => setDesc(e.target.value)}
+          maxLength={MAX_DESCRIPTION_LENGTH}
           placeholder="What's wrong and since when?"
           className="w-full text-base bg-paper border border-line rounded-xl px-3 py-3 outline-none focus:border-ladder resize-none min-h-[66px]"
         />
+        <div className="text-[10.5px] text-muted text-right mt-1">{desc.length}/{MAX_DESCRIPTION_LENGTH}</div>
       </div>
 
       <div className="my-3.5 p-3 rounded-xl bg-paper border border-line">
@@ -154,9 +264,10 @@ export default function ReportPage() {
 
       <button
         onClick={submit}
-        className="w-full bg-ink text-paper text-[15px] font-bold py-3.5 rounded-[14px] active:scale-[0.985] active:bg-escalate"
+        disabled={processingPhotos > 0}
+        className="w-full bg-ink text-paper text-[15px] font-bold py-3.5 rounded-[14px] active:scale-[0.985] active:bg-escalate disabled:opacity-60 disabled:cursor-wait"
       >
-        {user.verified ? "File issue" : "Verify your number to file"}
+        {processingPhotos > 0 ? "Preparing photos…" : user.verified ? "File issue" : "Verify your number to file"}
       </button>
 
       <div className="text-[11px] text-[#8a6a1f] mt-3 px-3 py-2.5 bg-amber/10 rounded-[10px] leading-snug">

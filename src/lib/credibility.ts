@@ -36,9 +36,9 @@ export function rungMs(issue: Issue): number {
   return BASE_RUNG_MS * SEV_SPEED[effectiveSeverity(issue)];
 }
 
-export function countdown(issue: Issue): number | null {
+export function countdown(issue: Issue, now: number): number | null {
   if (issue.status === "resolved" || issue.lastTick == null) return null;
-  return Math.max(0, rungMs(issue) - (Date.now() - issue.lastTick));
+  return Math.max(0, rungMs(issue) - (now - issue.lastTick));
 }
 
 // The core escalation step, pure over a single issue. Returns a new issue if it changed.

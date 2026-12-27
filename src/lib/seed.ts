@@ -1,8 +1,25 @@
 import type { Campaign, Issue, Rung, Severity } from "./types";
 import { BASE_RUNG_MS, LADDER } from "./ladder";
 
+function escapeXml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    switch (character) {
+      case "&": return "&amp;";
+      case "<": return "&lt;";
+      case ">": return "&gt;";
+      case '"': return "&quot;";
+      case "'": return "&apos;";
+      default: return character;
+    }
+  });
+}
+
 function svgPhoto(bg: string, fg: string, label: string): string {
-  const s = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='400' height='300' fill='${bg}'/><rect x='0' y='210' width='400' height='90' fill='${fg}' opacity='.4'/><circle cx='320' cy='70' r='40' fill='#fff' opacity='.5'/><text x='20' y='285' font-family='sans-serif' font-size='22' fill='#fff'>${label}</text></svg>`;
+  // Escape every interpolated value. Never put user-provided content into SVG markup.
+  const safeBg = escapeXml(bg);
+  const safeFg = escapeXml(fg);
+  const safeLabel = escapeXml(label);
+  const s = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='400' height='300' fill='${safeBg}'/><rect x='0' y='210' width='400' height='90' fill='${safeFg}' opacity='.4'/><circle cx='320' cy='70' r='40' fill='#fff' opacity='.5'/><text x='20' y='285' font-family='sans-serif' font-size='22' fill='#fff'>${safeLabel}</text></svg>`;
   return "data:image/svg+xml;utf8," + encodeURIComponent(s);
 }
 

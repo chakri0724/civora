@@ -14,7 +14,7 @@ const CAT_SEV: Record<string, Severity> = {
 };
 
 const RISK_WORDS = [
-  "child", "children", "school", "accident", "injur", "death", "die", "collapse",
+  "child", "children", "school", "accident", "injury", "injuries", "death", "die", "died", "dying", "collapse",
   "sewage", "fire", "hospital", "elderly", "electric", "live wire", "drown", "gas leak", "flood",
 ];
 
@@ -35,7 +35,10 @@ export function medianDays(cat: string): number | null {
 
 export function keywordHits(issue: Issue): string[] {
   const t = `${issue.title} ${issue.desc}`.toLowerCase();
-  return RISK_WORDS.filter((w) => t.includes(w));
+  return RISK_WORDS.filter((word) => {
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`\\b${escaped}\\b`, "i").test(t);
+  });
 }
 
 function corroborationBump(issue: Issue): number {

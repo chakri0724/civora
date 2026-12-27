@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCivora } from "@/lib/store";
 import { AuthGate } from "./AuthGate";
@@ -15,18 +14,16 @@ const TITLES: Record<string, { title: string; sub: string }> = {
   "/campaigns": { title: "Government campaigns", sub: "Official notices & awareness drives from authorities." },
 };
 
-// Expose a way for pages to open the auth gate.
-let openAuthExternal: (() => void) | null = null;
 export function requestAuth() {
-  openAuthExternal?.();
+  useCivora.getState().openAuth();
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const user = useCivora((s) => s.user);
-  const [showAuth, setShowAuth] = useState(true);
-  openAuthExternal = () => setShowAuth(true);
+  const showAuth = useCivora((s) => s.authModalOpen);
+  const closeAuth = useCivora((s) => s.closeAuth);
 
   const isDetail = pathname.startsWith("/issue/");
   const head = TITLES[pathname] ?? { title: "Issue detail", sub: "Full report, photos and escalation trail." };
@@ -37,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="w-[390px] max-w-full h-[800px] max-h-[96vh] bg-paper rounded-[44px] overflow-hidden relative flex flex-col shadow-[0_0_0_12px_#0d0d0b,0_0_0_14px_#34342f,0_30px_60px_-20px_rgba(0,0,0,0.6)]">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[150px] h-7 bg-[#0d0d0b] rounded-b-[18px] z-[60]" />
 
-        {showAuth && <AuthGate onClose={() => setShowAuth(false)} />}
+        {showAuth && <AuthGate onClose={closeAuth} />}
 
         <header className="pt-10 px-[18px] pb-3 bg-card border-b border-line shrink-0 relative z-10">
           <div className="flex items-center justify-between">

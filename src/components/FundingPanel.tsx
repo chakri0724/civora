@@ -21,6 +21,9 @@ export function FundingPanel({ issue }: { issue: Issue }) {
           <div className="text-[11.5px] text-muted leading-relaxed mb-2.5">
             If the authority replies that it acknowledges the issue but has <b>no funds</b>, the community can step in as a last resort.
           </div>
+          <div className="text-[10.5px] text-muted mb-2.5 p-2.5 rounded-lg bg-card border border-dashed border-line">
+            Prototype only: this simulates an authority response. Phase 2 will restrict it to assigned officers.
+          </div>
           <button
             onClick={() => markNoFunds(issue.id)}
             className="w-full text-xs font-bold px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink active:scale-[0.98]"

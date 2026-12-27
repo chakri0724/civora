@@ -1,20 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import type { Issue } from "@/lib/types";
 import { LADDER, SEV_NAME } from "@/lib/ladder";
 import { countdown, credOk, rungMs } from "@/lib/credibility";
 import { effectiveSeverity } from "@/lib/severity";
 import { fmtAge } from "@/lib/format";
 import { METOO_THRESHOLD } from "@/lib/ladder";
+import { useNow } from "./useNow";
 
 export function Clock({ issue }: { issue: Issue }) {
-  // re-render every second for the countdown
-  const [, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow();
 
   let cls = "bg-amber/10 text-ink";
   let dot = "bg-amber";
@@ -42,7 +37,7 @@ export function Clock({ issue }: { issue: Issue }) {
     dot = "bg-escalate";
     text = <>Top rung — nowhere higher. Escalated {issue.level}×</>;
   } else {
-    const cd = countdown(issue) ?? 0;
+    const cd = countdown(issue, now) ?? 0;
     const hot = cd < rungMs(issue) * 0.35;
     if (hot) {
       cls = "bg-escalate/10 text-escalate";
