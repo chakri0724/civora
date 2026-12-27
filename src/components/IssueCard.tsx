@@ -6,6 +6,7 @@ import { fmtAge } from "@/lib/format";
 import { effectiveSeverity } from "@/lib/severity";
 import { SeverityPill, StatusPill, CatPill, ReporterBadge } from "./Pills";
 import { Clock } from "./Clock";
+import { useNow } from "./useNow";
 
 function PhotoStrip({ photos }: { photos: string[] }) {
   if (!photos.length) return null;
@@ -33,6 +34,7 @@ function PhotoCount({ n }: { n: number }) {
 }
 
 export function IssueCard({ issue }: { issue: Issue }) {
+  const now = useNow();
   return (
     <Link href={`/issue/${issue.id}`} className="block">
       <article className="bg-card border border-line rounded-2xl p-[15px] mb-[13px] shadow-sm active:scale-[0.992] transition-transform">
@@ -51,7 +53,7 @@ export function IssueCard({ issue }: { issue: Issue }) {
         <PhotoStrip photos={issue.photos} />
         <Clock issue={issue} />
         <div className="text-[10.5px] text-muted text-center mt-0.5">
-          Tap to see full issue & escalation trail → · filed {fmtAge(Date.now() - issue.filed)} ago
+          Tap to see full issue & escalation trail → · filed {fmtAge(now - issue.filed)} ago
         </div>
       </article>
     </Link>

@@ -1,9 +1,13 @@
+"use client";
+
 import type { Issue } from "@/lib/types";
 import { LADDER } from "@/lib/ladder";
 import { credOk } from "@/lib/credibility";
 import { fmtAge } from "@/lib/format";
+import { useNow } from "./useNow";
 
 export function EscalationLadder({ issue }: { issue: Issue }) {
+  const now = useNow();
   return (
     <div>
       <div className="text-[9.5px] tracking-widest uppercase text-muted font-bold mb-2.5">Escalation trail</div>
@@ -24,7 +28,7 @@ export function EscalationLadder({ issue }: { issue: Issue }) {
               issue.status === "resolved"
                 ? "✓ resolved here"
                 : credOk(issue)
-                  ? `● with them · ${fmtAge(Date.now() - (rg.reachedAt ?? Date.now()))}`
+                  ? `● with them · ${fmtAge(Math.max(0, now - (rg.reachedAt ?? now)))}`
                   : "● filed · awaiting credibility";
           }
           const nodeCls =

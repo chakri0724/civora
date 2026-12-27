@@ -11,19 +11,27 @@ import { SeverityPanel, CredibilityCheck } from "@/components/CredibilitySeverit
 import { FundingPanel, ResolutionNote } from "@/components/FundingPanel";
 import { EscalationLadder } from "@/components/EscalationLadder";
 import { Clock } from "@/components/Clock";
+import { useNow } from "@/components/useNow";
 
 export default function IssueDetailPage() {
   const params = useParams();
-  const id = Number(params.id);
-  const issue = useCivora((s) => s.issues.find((i) => i.id === id));
+  const rawId = params.id;
+  const id = typeof rawId === "string" && /^\d+$/.test(rawId) ? Number(rawId) : Number.NaN;
+  const validIssueId = Number.isSafeInteger(id) && id > 0;
+  const issue = useCivora((s) => (validIssueId ? s.issues.find((i) => i.id === id) : undefined));
   const user = useCivora((s) => s.user);
   const metoo = useCivora((s) => s.metoo);
   const flagFake = useCivora((s) => s.flagFake);
   const resolve = useCivora((s) => s.resolve);
+  const alreadyVoted = useCivora((s) => s.votedIssueIds.has(id));
+  const alreadyFlagged = useCivora((s) => s.flaggedIssueIds.has(id));
+  const now = useNow();
   const [lightbox, setLightbox] = useState<string | null>(null);
 
+  if (!validIssueId) return <p className="text-muted italic text-center py-6 text-[13px]">Invalid issue ID.</p>;
   if (!issue) return <p className="text-muted italic text-center py-6 text-[13px]">Issue not found.</p>;
   const canAct = user.verified;
+  const communityActionsClosed = issue.status === "resolved" || issue.govResponse === "no_funds";
 
   return (
     <div>
@@ -38,7 +46,7 @@ export default function IssueDetailPage() {
               <span>
                 {issue.ward}, {issue.city}
               </span>
-              <span>· filed {fmtAge(Date.now() - issue.filed)} ago</span>
+              <span>· filed {fmtAge(now - issue.filed)} ago</span>
             </div>
           </div>
           <StatusPill issue={issue} />
@@ -79,13 +87,21 @@ export default function IssueDetailPage() {
         <div className="flex gap-2 items-center flex-wrap">
           <span className="text-[11px] text-muted mr-auto">{issue.metoo} said “me too”</span>
           {canAct && (
-            <button onClick={() => metoo(issue.id)} className="text-xs font-bold px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink active:scale-95">
-              + Me too
+            <button
+              onClick={() => metoo(issue.id)}
+              disabled={alreadyVoted || communityActionsClosed}
+              className="text-xs font-bold px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+            >
+              {communityActionsClosed ? "Voting closed" : alreadyVoted ? "Confirmed" : "+ Me too"}
             </button>
           )}
           {canAct && (
-            <button onClick={() => flagFake(issue.id)} className="text-xs font-bold px-3.5 py-2.5 rounded-xl border border-line bg-card text-muted active:scale-95">
-              Not real
+            <button
+              onClick={() => flagFake(issue.id)}
+              disabled={alreadyFlagged || communityActionsClosed}
+              className="text-xs font-bold px-3.5 py-2.5 rounded-xl border border-line bg-card text-muted disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+            >
+              {communityActionsClosed ? "Flagging closed" : alreadyFlagged ? "Flag submitted" : "Not real"}
             </button>
           )}
           {canAct && issue.status !== "resolved" && (
@@ -94,6 +110,11 @@ export default function IssueDetailPage() {
             </button>
           )}
         </div>
+        {canAct && issue.status !== "resolved" && (
+          <div className="text-[10.5px] text-muted mt-2.5 p-2.5 rounded-lg bg-paper border border-dashed border-line">
+            Prototype only: “Resolved” simulates an authority action. Phase 2 will restrict resolution to assigned officers.
+          </div>
+        )}
         {!canAct && (
           <div
             onClick={() => requestAuth()}
