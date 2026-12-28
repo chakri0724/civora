@@ -37,7 +37,7 @@ export function IssueCard({ issue }: { issue: Issue }) {
   const now = useNow();
   return (
     <Link href={`/issue/${issue.id}`} className="block">
-      <article className="bg-card border border-line rounded-2xl p-[15px] mb-[13px] shadow-sm active:scale-[0.992] transition-transform">
+      <article className="bg-card border border-line rounded-2xl p-[15px] shadow-sm active:scale-[0.992] transition-transform">
         <div className="flex justify-between gap-2.5 items-start mb-2.5">
           <div>
             <h3 className="text-[15.5px] font-bold leading-snug m-0">{issue.title}</h3>

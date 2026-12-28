@@ -1,11 +1,13 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useCivora } from "@/lib/store";
 import { AuthGate } from "./AuthGate";
 import { BottomNav } from "./BottomNav";
 import { Wordmark } from "./Logo";
 import { VerifiedTick } from "./Pills";
+import { ThemeToggle } from "./ThemeToggle";
 
 const TITLES: Record<string, { title: string; sub: string }> = {
   "/feed": { title: "Nearby issues", sub: "Live in your ward — tap “+” to raise one." },
@@ -15,7 +17,10 @@ const TITLES: Record<string, { title: string; sub: string }> = {
 };
 
 export function requestAuth() {
-  useCivora.getState().openAuth();
+  if (typeof window !== "undefined") {
+    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.assign(`/verify?returnTo=${encodeURIComponent(returnTo)}`);
+  }
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -25,32 +30,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const showAuth = useCivora((s) => s.authModalOpen);
   const closeAuth = useCivora((s) => s.closeAuth);
 
+  const isHome = pathname === "/";
+  const isVerify = pathname === "/verify";
   const isDetail = pathname.startsWith("/issue/");
+  const isCollection = pathname === "/feed" || pathname === "/campaigns";
   const head = TITLES[pathname] ?? { title: "Issue detail", sub: "Full report, photos and escalation trail." };
   const maskedPhone = user.phone ? `+91 ${user.phone.slice(0, 2)}XXXX${user.phone.slice(-2)}` : "";
 
   return (
-    <div className="flex items-center justify-center min-h-screen py-5">
-      <div className="w-[390px] max-w-full h-[800px] max-h-[96vh] bg-paper rounded-[44px] overflow-hidden relative flex flex-col shadow-[0_0_0_12px_#0d0d0b,0_0_0_14px_#34342f,0_30px_60px_-20px_rgba(0,0,0,0.6)]">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[150px] h-7 bg-[#0d0d0b] rounded-b-[18px] z-[60]" />
+    <div className="min-h-screen bg-paper">
+      <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col bg-paper">
+        {showAuth && !isVerify && <AuthGate onClose={closeAuth} />}
 
-        {showAuth && <AuthGate onClose={closeAuth} />}
-
-        <header className="pt-10 px-[18px] pb-3 bg-card border-b border-line shrink-0 relative z-10">
+        {!isVerify && <>
+        <header className="relative z-10 shrink-0 border-b border-line bg-card px-4 pb-4 pt-5 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <Wordmark markSize={30} />
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-verify">
+            <div className="flex items-center gap-2 text-[11px] font-bold text-verify">
+              <ThemeToggle />
               {user.verified ? (
                 <>
                   <VerifiedTick size={15} />
                   <span>Verified · {maskedPhone}</span>
                 </>
               ) : (
-                <span className="text-muted">Read-only · not verified</span>
+                <Link href={`/verify?returnTo=${encodeURIComponent(pathname)}`} className="rounded-full border border-line bg-paper px-3 py-1.5 text-muted transition hover:text-verify">
+                  Verify your number
+                </Link>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2.5 mt-3 mb-0.5">
+          {!isHome && <div className="mt-3 flex items-center gap-2.5">
             {isDetail && (
               <button onClick={() => router.back()} aria-label="Back" className="text-ink">
                 <svg viewBox="0 0 24 24" className="w-[22px] h-[22px]" stroke="currentColor" fill="none" strokeWidth={2.2}>
@@ -62,12 +72,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <h1 className="text-[19px] font-bold tracking-tight m-0">{head.title}</h1>
               <p className="text-[12.5px] text-muted m-0">{head.sub}</p>
             </div>
-          </div>
+          </div>}
         </header>
 
-        <div className="flex-1 overflow-y-auto px-3.5 pt-4 pb-[84px]">{children}</div>
-
-        {!isDetail && <BottomNav />}
+        {!isDetail && !isHome && <BottomNav />}
+        <main
+          className={`mx-auto w-full flex-1 ${
+            isHome
+              ? "max-w-7xl px-4 pb-6 pt-6 sm:px-6 lg:px-10"
+              : `px-4 pb-24 pt-4 sm:px-6 md:pb-10 lg:px-8 ${isCollection ? "max-w-6xl" : pathname === "/report" ? "max-w-3xl" : "max-w-5xl"}`
+          }`}
+        >
+          {children}
+        </main>
+        </>}
+        {isVerify && children}
       </div>
     </div>
   );

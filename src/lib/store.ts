@@ -54,7 +54,7 @@ export const useCivora = create<CivoraState>((set, get) => ({
   votedIssueIds: new Set(),
   flaggedIssueIds: new Set(),
   demoInitialized: false,
-  authModalOpen: true,
+  authModalOpen: false,
 
   setUser: (u) => set({ user: u }),
   initializeDemo: () =>
@@ -74,8 +74,8 @@ export const useCivora = create<CivoraState>((set, get) => ({
         id: s.idSeq,
         title: input.title.trim() || "Untitled issue",
         cat: input.cat,
-        ward: "Ward 42, Indiranagar",
-        city: "Bengaluru",
+        ward: "Local ward",
+        city: "Local area",
         desc: input.desc.trim(),
         photos: input.photos.slice(),
         declaredSev: input.declaredSev,

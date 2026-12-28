@@ -73,7 +73,7 @@ export default function IssueDetailPage() {
         )}
 
         <div className="text-[9.5px] tracking-widest uppercase text-muted font-bold mb-2.5">Reported details</div>
-        <div className="text-sm text-[#33342c] leading-relaxed mb-3.5">
+        <div className="text-sm text-ink/80 leading-relaxed mb-3.5">
           {issue.desc || <span className="text-muted italic">No description given.</span>}
         </div>
 

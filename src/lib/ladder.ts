@@ -2,12 +2,12 @@ import type { AuthorityRung, Severity } from "./types";
 
 // The escalation ladder. In production this is loaded per city from the DB.
 export const LADDER: AuthorityRung[] = [
-  { role: "Ward Officer", sub: "Ward 42 · BBMP" },
-  { role: "Zonal Asst. Commissioner", sub: "East Zone · BBMP" },
-  { role: "Municipal Commissioner", sub: "BBMP, Bengaluru" },
-  { role: "District Collector", sub: "Bengaluru Urban" },
-  { role: "State Urban Dev. Ministry", sub: "Govt. of Karnataka" },
-  { role: "Union Ministry (MoHUA)", sub: "Govt. of India" },
+  { role: "Ward Officer", sub: "Local ward" },
+  { role: "Zonal Commissioner", sub: "Municipal zone" },
+  { role: "Municipal Commissioner", sub: "City government" },
+  { role: "District Administrator", sub: "Regional government" },
+  { role: "State or Provincial Ministry", sub: "State government" },
+  { role: "National Ministry", sub: "National government" },
 ];
 
 // DEMO: sped-up base interval so escalation is visible in the prototype.
