@@ -33,7 +33,7 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
   }, [showInfo]);
 
   return (
-    <article className="bg-card border border-line border-t-[3px] border-t-ladder rounded-2xl p-[15px] mb-[13px] shadow-sm">
+    <article className="bg-card border border-line border-t-[3px] border-t-ladder rounded-2xl p-[15px] shadow-sm">
       <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold text-ladder mb-2.5">
         <span className="w-5 h-5 rounded-full bg-ladder flex items-center justify-center shrink-0">
           <svg viewBox="0 0 24 24" className="w-3 h-3" stroke="#fff" fill="none" strokeWidth={2}>
@@ -54,7 +54,7 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
         </svg>
         {campaign.when}
       </div>
-      <p className="text-sm text-[#33342c] leading-relaxed mb-3">{campaign.body}</p>
+      <p className="text-sm text-ink/80 leading-relaxed mb-3">{campaign.body}</p>
       <button
         onClick={() => (campaign.cta.action === "report" ? router.push("/report") : setShowInfo(true))}
         aria-haspopup={campaign.cta.action === "info" ? "dialog" : undefined}
@@ -93,7 +93,7 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
               </button>
             </div>
             <div className="text-xs font-semibold text-muted mb-3">{campaign.authority} · {campaign.when}</div>
-            <p className="text-sm text-[#33342c] leading-relaxed">{campaign.body}</p>
+            <p className="text-sm text-ink/80 leading-relaxed">{campaign.body}</p>
             <div className="text-[11px] text-muted mt-4 p-3 rounded-xl bg-paper border border-line">
               Demo notice: an external official source link has not been added to this campaign yet.
             </div>

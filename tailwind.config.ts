@@ -1,25 +1,26 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        ink: "#14150f",
-        paper: "#f6f4ec",
-        card: "#fffdf7",
-        line: "#e4e0cf",
-        muted: "#6b6a5c",
-        amber: "#e8a13a",
-        escalate: "#c0492e",
-        resolved: "#3f7d54",
-        ladder: "#2b4a6f",
-        verify: "#2f6f8f",
+        ink: "rgb(var(--c-ink) / <alpha-value>)",
+        paper: "rgb(var(--c-paper) / <alpha-value>)",
+        card: "rgb(var(--c-card) / <alpha-value>)",
+        line: "rgb(var(--c-line) / <alpha-value>)",
+        muted: "rgb(var(--c-muted) / <alpha-value>)",
+        amber: "rgb(var(--c-amber) / <alpha-value>)",
+        escalate: "rgb(var(--c-escalate) / <alpha-value>)",
+        resolved: "rgb(var(--c-resolved) / <alpha-value>)",
+        ladder: "rgb(var(--c-ladder) / <alpha-value>)",
+        verify: "rgb(var(--c-verify) / <alpha-value>)",
         sev: {
-          low: "#6b8f5a",
-          mod: "#c8973a",
-          high: "#c0492e",
-          crit: "#8b2e6f",
+          low: "rgb(var(--c-sev-low) / <alpha-value>)",
+          mod: "rgb(var(--c-sev-mod) / <alpha-value>)",
+          high: "rgb(var(--c-sev-high) / <alpha-value>)",
+          crit: "rgb(var(--c-sev-crit) / <alpha-value>)",
         },
       },
       fontFamily: {

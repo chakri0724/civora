@@ -2,6 +2,42 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+  --c-ink: 20 21 15;
+  --c-paper: 246 244 236;
+  --c-card: 255 253 247;
+  --c-line: 228 224 207;
+  --c-muted: 107 106 92;
+  --c-amber: 232 161 58;
+  --c-verify: 47 111 143;
+  --c-ladder: 43 74 111;
+  --c-escalate: 192 73 46;
+  --c-resolved: 63 125 84;
+  --c-sev-low: 107 143 90;
+  --c-sev-mod: 200 151 58;
+  --c-sev-high: 192 73 46;
+  --c-sev-crit: 139 46 111;
+}
+
+.dark {
+  color-scheme: dark;
+  --c-ink: 238 237 229;
+  --c-paper: 20 23 29;
+  --c-card: 29 33 41;
+  --c-line: 57 64 74;
+  --c-muted: 169 176 186;
+  --c-amber: 245 190 104;
+  --c-verify: 112 184 215;
+  --c-ladder: 132 170 214;
+  --c-escalate: 239 135 111;
+  --c-resolved: 121 190 143;
+  --c-sev-low: 151 190 129;
+  --c-sev-mod: 232 187 96;
+  --c-sev-high: 239 135 111;
+  --c-sev-crit: 214 127 188;
+}
+
 html,
 body {
   margin: 0;
@@ -9,9 +45,10 @@ body {
 }
 
 body {
-  background: #2a2a26;
-  color: #14150f;
+  background: rgb(var(--c-paper));
+  color: rgb(var(--c-ink));
   -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 /* pulsing status dot */

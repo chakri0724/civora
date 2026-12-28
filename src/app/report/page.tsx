@@ -125,7 +125,7 @@ export default function ReportPage() {
           <path d="M12 21s-7-6.3-7-11a7 7 0 1 1 14 0c0 4.7-7 11-7 11z" />
           <circle cx="12" cy="10" r="2.5" />
         </svg>
-        Ward 42, Indiranagar · Bengaluru
+        Your local area
       </div>
 
       <label className="block text-[11px] uppercase tracking-wide text-muted font-bold mb-1.5">Photo evidence — needed to escalate</label>
@@ -170,7 +170,7 @@ export default function ReportPage() {
         JPEG, PNG, or WebP · up to {MAX_PHOTOS} photos · originals up to {MAX_INPUT_PHOTO_BYTES / (1024 * 1024)} MB; compressed before storing
       </div>
       <div className="text-[10.5px] text-muted mb-1">Selecting the same file again replaces its existing attachment.</div>
-      {photoError && <div role="alert" className="text-[11px] text-red-700 mb-2">{photoError}</div>}
+      {photoError && <div role="alert" className="text-[11px] text-red-700 dark:text-red-300 mb-2">{photoError}</div>}
       {photos.length > 0 && (
         <div className="flex gap-2 flex-wrap mt-2.5">
           {photos.map(({ src, metadataKey, name }, i) => (
@@ -270,7 +270,7 @@ export default function ReportPage() {
         {processingPhotos > 0 ? "Preparing photos…" : user.verified ? "File issue" : "Verify your number to file"}
       </button>
 
-      <div className="text-[11px] text-[#8a6a1f] mt-3 px-3 py-2.5 bg-amber/10 rounded-[10px] leading-snug">
+      <div className="text-[11px] text-[#8a6a1f] dark:text-amber mt-3 px-3 py-2.5 bg-amber/10 rounded-[10px] leading-snug">
         <b>Anti-abuse:</b> an issue is filed right away, but it won&apos;t escalate until it clears the credibility check —
         verified reporter + a photo + at least 3 “me too” confirmations. Higher severity → shorter deadline per rung.
       </div>

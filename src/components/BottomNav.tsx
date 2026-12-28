@@ -38,38 +38,38 @@ export function BottomNav() {
   const active = (href: string) => pathname === href || pathname.startsWith(href + "/");
 
   return (
-    <nav className="absolute bottom-0 left-0 right-0 h-16 bg-card/95 backdrop-blur border-t border-line flex z-50 pb-1.5">
+    <nav className="fixed inset-x-0 bottom-0 z-50 flex h-16 border-t border-line bg-card/95 pb-1.5 backdrop-blur md:sticky md:top-0 md:bottom-auto md:h-14 md:justify-center md:border-b md:border-t-0 md:pb-0">
       {tabs.map((t) => (
         <Link
           key={t.href}
           href={t.href}
-          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold pt-2 ${
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold pt-2 md:max-w-40 md:flex-row md:gap-2 md:pt-0 md:text-xs ${
             active(t.href) ? "text-escalate" : "text-muted"
           }`}
         >
-          <svg viewBox="0 0 24 24" className="w-[23px] h-[23px]" stroke="currentColor" fill="none" strokeWidth={1.9}>
+          <svg viewBox="0 0 24 24" className="h-[23px] w-[23px] md:h-5 md:w-5" stroke="currentColor" fill="none" strokeWidth={1.9}>
             {t.icon}
           </svg>
           {t.label}
         </Link>
       ))}
 
-      <Link href="/report" className="relative -top-3.5 w-[58px] flex flex-col items-center">
-        <span className="w-14 h-14 rounded-full bg-ink text-paper flex items-center justify-center shadow-lg active:scale-95">
+      <Link href="/report" className="relative -top-3.5 flex w-[58px] flex-col items-center md:top-0 md:w-auto md:flex-row md:gap-2 md:px-5">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper shadow-lg active:scale-95 md:h-9 md:w-9">
           <svg viewBox="0 0 24 24" className="w-[26px] h-[26px]" stroke="currentColor" fill="none" strokeWidth={2.4}>
             <path d="M12 5v14M5 12h14" />
           </svg>
         </span>
-        <span className="text-[10px] font-bold text-ink mt-0.5">Report</span>
+        <span className="mt-0.5 text-[10px] font-bold text-ink md:mt-0 md:text-xs">Report</span>
       </Link>
 
       <Link
         href={rightTab.href}
-        className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold pt-2 ${
+        className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold pt-2 md:max-w-40 md:flex-row md:gap-2 md:pt-0 md:text-xs ${
           active(rightTab.href) ? "text-escalate" : "text-muted"
         }`}
       >
-        <svg viewBox="0 0 24 24" className="w-[23px] h-[23px]" stroke="currentColor" fill="none" strokeWidth={1.9}>
+        <svg viewBox="0 0 24 24" className="h-[23px] w-[23px] md:h-5 md:w-5" stroke="currentColor" fill="none" strokeWidth={1.9}>
           {rightTab.icon}
         </svg>
         {rightTab.label}

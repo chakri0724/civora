@@ -50,11 +50,11 @@ export function StatusPill({ issue }: { issue: Issue }) {
     issue.status === "resolved"
       ? "bg-resolved/20 text-resolved"
       : issue.govResponse === "no_funds"
-        ? "bg-amber/20 text-[#a9701a]"
+        ? "bg-amber/20 text-[#a9701a] dark:text-amber"
         : issue.status === "escalated"
           ? "bg-escalate/15 text-escalate"
           : credOk(issue)
-            ? "bg-amber/20 text-[#a9701a]"
+            ? "bg-amber/20 text-[#a9701a] dark:text-amber"
             : "bg-muted/20 text-muted";
   return (
     <span className={`text-[10px] uppercase tracking-wide font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${cls}`}>

@@ -31,7 +31,7 @@ export default function BoardPage() {
         {LADDER.map((r, i) => {
           const s = stats[i];
           const rate = s.reached ? Math.round((100 * s.resolved) / s.reached) : null;
-          const color = rate == null ? "#e4e0cf" : rate >= 60 ? "#3f7d54" : rate >= 30 ? "#e8a13a" : "#c0492e";
+          const color = rate == null ? "rgb(var(--c-ink))" : rate >= 60 ? "rgb(var(--c-resolved))" : rate >= 30 ? "rgb(var(--c-amber))" : "rgb(var(--c-escalate))";
           return (
             <div key={i} className="flex items-center gap-3 py-3 border-b border-line last:border-0">
               <div className="flex-1 min-w-0">
@@ -70,7 +70,7 @@ export default function BoardPage() {
           const med = medianDays(c) ?? 0;
           const n = HISTORY[c].length;
           const w = maxMed ? Math.round((100 * med) / maxMed) : 0;
-          const color = med <= 5 ? "#3f7d54" : med <= 15 ? "#e8a13a" : "#c0492e";
+          const color = med <= 5 ? "rgb(var(--c-resolved))" : med <= 15 ? "rgb(var(--c-amber))" : "rgb(var(--c-escalate))";
           return (
             <div key={c} className="flex items-center gap-3 py-3 border-b border-line last:border-0">
               <div className="flex-1 min-w-0">

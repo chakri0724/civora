@@ -62,7 +62,7 @@ export function buildSeed(now: number): Issue[] {
       title: o.title,
       cat: o.cat,
       ward: o.ward,
-      city: "Bengaluru",
+      city: "Local area",
       desc: o.desc ?? "",
       photos: o.photos ?? [],
       declaredSev: o.declaredSev,
@@ -83,7 +83,7 @@ export function buildSeed(now: number): Issue[] {
   }
 
   seed({
-    title: "Live wire fallen near school gate", cat: "Public safety", ward: "Ward 42, Indiranagar",
+    title: "Live wire fallen near school gate", cat: "Public safety", ward: "Local ward",
     level: 1, status: "escalated", metoo: 38, ageMs: BASE_RUNG_MS + 3000, declaredSev: 4,
     desc: "An electric line snapped and is lying on the footpath right by the school gate where children walk. Extremely dangerous.",
     photos: [svgPhoto("#8b2e6f", "#4a1838", "Fallen wire")],
@@ -95,19 +95,19 @@ export function buildSeed(now: number): Issue[] {
     photos: [svgPhoto("#6b7a4f", "#3a4227", "Garbage pile"), svgPhoto("#7a6a4f", "#42371f", "Blocked drain")],
   });
   seed({
-    title: "Potholes flooding after every rain", cat: "Roads & potholes", ward: "Ward 42, Indiranagar",
+    title: "Potholes flooding after every rain", cat: "Roads & potholes", ward: "Local ward",
     level: 1, status: "escalated", metoo: 23, ageMs: BASE_RUNG_MS + 5000, declaredSev: 3,
     desc: "Three deep potholes on 4th Cross fill with water; two-wheelers keep skidding. Reported twice with no response.",
     photos: [svgPhoto("#5a5f6b", "#2b2f37", "Pothole 4th Cross")],
   });
   seed({
-    title: "Broken streetlight fixed", cat: "Streetlights", ward: "Ward 42, Indiranagar",
+    title: "Broken streetlight fixed", cat: "Streetlights", ward: "Local ward",
     level: 0, status: "resolved", metoo: 5, ageMs: 6000, declaredSev: 1, histDays: 3,
     desc: "Streetlight outside the park was out two weeks — fixed the day after filing.",
     photos: [svgPhoto("#3a3a4a", "#1a1a24", "Streetlight")],
   });
   seed({
-    title: "Whole road is cursed, fix everything now!!", cat: "Roads & potholes", ward: "Ward 42, Indiranagar",
+    title: "Whole road is cursed, fix everything now!!", cat: "Roads & potholes", ward: "Local ward",
     level: 0, status: "open", metoo: 0, ageMs: 20000, rv: false, declaredSev: 4, desc: "No details.", photos: [],
   });
   seed({
@@ -124,31 +124,31 @@ export function buildSeed(now: number): Issue[] {
 
 export const CAMPAIGNS: Campaign[] = [
   {
-    type: "health", authority: "BBMP Health Dept.", title: "Dengue prevention drive — clear standing water",
+    type: "health", authority: "Local public health department", title: "Mosquito prevention drive — clear standing water",
     when: "Active · Jun–Sep monsoon",
     body: "Cases are rising with the rains. Empty any containers, tyres, or pots holding water around your home weekly. Fogging is scheduled ward-wise; check timings at your ward office. Spotted a mosquito breeding site in public? Report it here.",
     cta: { label: "Report standing water near you", action: "report" },
   },
   {
-    type: "deadline", authority: "BBMP Revenue Dept.", title: "Property tax — 5% rebate ends 30 April",
+    type: "deadline", authority: "Municipal revenue department", title: "Property tax — check your local payment deadline",
     when: "Deadline · 30 April",
-    body: "Pay your 2025–26 property tax before 30 April to claim the 5% early-payment rebate. Payments accepted online and at all BBMP ward centres. Keep your PID/SAS number handy.",
+    body: "Check your municipality's current property tax deadlines, early-payment discounts, and accepted payment methods. Keep your local property reference number handy.",
     cta: { label: "How to pay (info)", action: "info" },
   },
   {
-    type: "env", authority: "Govt. of Karnataka · Water Board", title: "Water conservation week — fix leaks, save litres",
+    type: "env", authority: "Regional water utility", title: "Water conservation — fix leaks and save water",
     when: "14–21 March",
-    body: "Bengaluru's reservoirs are below seasonal levels. Report public pipeline leaks, avoid using potable water for washing vehicles, and consider rainwater harvesting — mandatory for sites above 2,400 sq ft.",
+    body: "Check local water updates, report public pipeline leaks, avoid unnecessary use of treated water, and follow your region's guidance on rainwater harvesting.",
     cta: { label: "Report a public water leak", action: "report" },
   },
   {
-    type: "safety", authority: "Bengaluru Traffic Police", title: "School-zone safety fortnight",
+    type: "safety", authority: "Local traffic authority", title: "School-zone safety campaign",
     when: "1–15 August",
-    body: "Slow to 25 km/h near marked school zones. Enforcement drives are on at peak hours. Damaged school-zone signage or missing speed breakers? Flag it so it can be escalated.",
+    body: "Follow posted speed limits near schools. Report damaged school-zone signs, unsafe crossings, or missing traffic-calming measures so they can be reviewed.",
     cta: { label: "Report a school-zone hazard", action: "report" },
   },
   {
-    type: "civic", authority: "Election Commission · Karnataka", title: "Voter roll update — verify your details",
+    type: "civic", authority: "Regional election office", title: "Voter registration — verify your details",
     when: "Rolling · verify anytime",
     body: "Check that your name, address and photo on the electoral roll are correct ahead of upcoming local body elections. New residents in the ward can apply to be added.",
     cta: { label: "Verify on the official portal (info)", action: "info" },

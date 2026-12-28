@@ -8,7 +8,7 @@ This is a **Next.js (App Router) + TypeScript + Tailwind PWA** prototype. State 
 
 ```bash
 bun install
-bun run dev        # http://localhost:3000  (redirects to /feed)
+bun run dev        # http://localhost:3000  (landing page)
 ```
 
 Production build / start:
@@ -24,7 +24,7 @@ Open on a phone (same network) or use browser devtools device mode. On a phone y
 
 ## Try these
 
-- Splash → **Explore without signing in** to browse read-only, or verify a phone number (the OTP is shown on screen — no real SMS).
+- Home → **Explore nearby issues** to browse the read-only feed, or verify a phone number (the OTP is shown on screen — no real SMS).
 - **Report** tab (center +): attach a photo, pick severity, file. Unverified users are routed to verification.
 - **Feed**: tap any issue for the full detail — photos, severity reconciliation, credibility gate, escalation trail.
 - Watch **"Live wire fallen near school gate"** (Critical) escalate faster than others; watch **"Whole road is cursed…"** (unverified, no photo) stay *held* and never reach an authority.
