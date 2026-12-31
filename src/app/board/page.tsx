@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useCivora } from "@/lib/store";
-import { LADDER } from "@/lib/ladder";
-import { HISTORY, medianDays, effectiveSeverity } from "@/lib/severity";
+import { LADDER } from "@/domain/ladder";
+import { HISTORY, medianDays, effectiveSeverity } from "@/domain/severity";
 import { SeverityPill, CatPill } from "@/components/Pills";
 
 export default function BoardPage() {

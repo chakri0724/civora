@@ -1,11 +1,11 @@
 "use client";
 
-import type { Issue } from "@/lib/types";
-import { LADDER, SEV_NAME } from "@/lib/ladder";
-import { countdown, credOk, rungMs } from "@/lib/credibility";
-import { effectiveSeverity } from "@/lib/severity";
-import { fmtAge } from "@/lib/format";
-import { METOO_THRESHOLD } from "@/lib/ladder";
+import type { Issue } from "@/domain/types";
+import { LADDER, SEV_NAME } from "@/domain/ladder";
+import { countdown, credOk, rungMs } from "@/domain/credibility";
+import { effectiveSeverity } from "@/domain/severity";
+import { fmtAge } from "@/domain/format";
+import { METOO_THRESHOLD } from "@/domain/ladder";
 import { useNow } from "./useNow";
 
 export function Clock({ issue }: { issue: Issue }) {

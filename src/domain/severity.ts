@@ -47,6 +47,7 @@ function corroborationBump(issue: Issue): number {
 
 // Objective severity computed from category + risk words + corroboration.
 export function systemSeverity(issue: Issue): Severity {
+  if (issue.systemSev) return issue.systemSev;
   const base = CAT_SEV[issue.cat] ?? 2;
   const kw = keywordHits(issue).length > 0 ? 1 : 0;
   return clamp(base + kw + corroborationBump(issue));
@@ -55,6 +56,7 @@ export function systemSeverity(issue: Issue): Severity {
 // "Declared by the person, decided by corroboration."
 // A lone high claim runs at the system rating until residents confirm it.
 export function effectiveSeverity(issue: Issue): Severity {
+  if (issue.effectiveSev) return issue.effectiveSev;
   const sys = systemSeverity(issue);
   if (issue.declaredSev <= sys) return sys; // severity can't be understated
   const allowance = 1 + corroborationBump(issue);

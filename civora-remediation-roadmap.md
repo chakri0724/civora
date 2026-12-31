@@ -76,7 +76,7 @@ Fixes concrete flaws in the existing client code before introducing a backend.
     - [Clock.tsx](src/components/Clock.tsx#L13), [IssueCard.tsx](src/components/IssueCard.tsx#L53), [EscalationLadder.tsx](src/components/EscalationLadder.tsx#L28), and [issue/[id]/page.tsx](src/app/issue/[id]/page.tsx#L41) — drive relative times from a `now` state updated inside `useEffect`.
 
 - [x] **1.5 Fix remaining logic & UX edge cases**
-  - [severity.ts](src/lib/severity.ts#L16-L19): replace naive `t.includes(w)` with **word-boundary regex matching** (`\b...\b`) so `"studied"`/`"diesel"` don't trigger `"die"` and `"fired"` doesn't trigger `"fire"`.
+  - [severity.ts](src/domain/severity.ts#L16-L19): replace naive `t.includes(w)` with **word-boundary regex matching** (`\b...\b`) so `"studied"`/`"diesel"` don't trigger `"die"` and `"fired"` doesn't trigger `"fire"`.
   - [CampaignCard.tsx](src/components/CampaignCard.tsx#L46): wire the `info` CTA button to a modal/drawer or external official link (`rel="noopener noreferrer"`) so it isn't a dead button.
   - [issue/[id]/page.tsx](src/app/issue/[id]/page.tsx#L17): validate `params.id` cleanly (reject non-numeric/`NaN`/negative IDs before lookup).
   - **Verify:** Production build and TypeScript check passed; browser confirmed `/issue/-1` shows “Invalid issue ID” and the campaign info CTA opens its dialog. **Manual follow-up:** inspect browser-console hydration warnings, invalid/oversized upload rejection, and repeated vote/flag clicks; those interactions were not manually exercised in this pass.
@@ -96,42 +96,46 @@ Fixes concrete flaws in the existing client code before introducing a backend.
 
 Moves trust from browser JS to PostgreSQL + Auth. This is the single most important architectural transition.
 
-- [ ] **2.1 Extract shared domain package & validation schemas**
-  - Move `src/lib/` pure TypeScript modules (excluding `store.ts` and `seed.ts`) into a shared location (e.g., `packages/domain/` in a `pnpm` workspace, or `src/domain/` for now).
-  - Add **Zod** schemas for all inputs (`CreateIssueSchema`, `VoteSchema`, `FlagSchema`, `AuthorityActionSchema`) and reuse them on both client and server.
+- [x] **2.1 Extract shared domain package & validation schemas**
+  - [x] Move the pure domain modules (`types`, `credibility`, `format`, `ladder`, `severity`, and `time`) into `src/domain/`; keep the Zustand store and demo seed data in `src/lib/`.
+  - [x] Add Zod schemas for `CreateIssueSchema`, `VoteSchema`, `FlagSchema`, and `AuthorityActionSchema` (plus `PledgeSchema` for the existing funding action).
+  - [x] Use the schemas in the report form and client store actions so client-side behavior validates through the shared domain layer.
+  - [x] Reuse shared schemas in authenticated server handlers for issue filing, votes, flags, and authority actions ([API routes](src/app/api/issues/)). The issue endpoint requires an area UUID and accepts no browser photo payload; RLS remains the authorization boundary.
+  - Funding pledges remain a client-only demo and have no server write endpoint until the compliant funding work in Phase 4.2.
 
 - [ ] **2.2 Provision Supabase (PostgreSQL + PostGIS + Storage)**
-  - Choose deployment region close to users (e.g., Mumbai `ap-south-1` if India data residency/latency matters).
-  - Enable `postgis` and `pgcrypto` extensions.
+  - [ ] Choose a hosted deployment region near the first users and compatible with data-residency needs.
+  - [x] Enable `postgis` and `pgcrypto` locally in the `extensions` schema via a versioned migration; both were verified in the local database.
+  - [x] Provision the private `civora-issue-quarantine` bucket locally with a 20 MiB limit and JPEG/PNG/WebP MIME allowlist ([migration](supabase/migrations/20261230050000_create_civora_private_issue_upload_bucket.sql)). No object policies are granted yet; validation/sanitization and any public delivery bucket remain Phase 3.2 work.
   - Create core tables using **UUID primary keys** (replacing sequential `idSeq`):
-    - `areas` (ward polygons via `geometry(MultiPolygon, 4326)`)
-    - `authorities` (self-referencing `parent_authority_id` for the escalation ladder)
-    - `user_roles` (`resident` | `authority_officer` | `ngo_partner` | `admin`, optional `authority_id` / `ward_id` scope)
-    - `issues` (store `reporter_id`, `location geometry(Point, 4326)`, `declared_sev`, `system_sev`, `effective_sev`, `current_authority_id`, `status`, `gov_response`, `filed_at`, `last_escalated_at`)
-    - `issue_photos` (storage path, MIME, width/height, SHA-256 hash—no base64)
-    - `issue_votes` (`PRIMARY KEY (issue_id, user_id)` — enforces one "me too" per account!)
-    - `issue_flags` (`PRIMARY KEY (issue_id, user_id)` + `reason` — goes to moderation queue instead of silently decrementing `metoo`)
-    - `escalations` (**append-only** ledger: `issue_id`, `from_authority_id`, `to_authority_id`, `triggered_at`, `reason`)
-    - `issue_updates` (official notes, resolution proof photos)
-    - `campaigns` (scoped by `area_id`, authored only by verified `authority_officer`/`admin`)
+    - [x] `areas` ([migration](supabase/migrations/20261229095245_create_areas_table.sql)): UUID primary key, self-referencing parent area, flexible `area_type`, optional WGS84 `geometry(MultiPolygon, 4326)` boundary, and RLS enabled with default deny. Policies remain in Phase 2.4.
+    - [x] `authorities` ([migration](supabase/migrations/20261229100042_create_authorities_table.sql)): UUID primary key, self-referencing escalation parent, required area scope, flexible authority type, and RLS enabled with default deny. Policies remain in Phase 2.4.
+    - [x] `user_roles` ([migration](supabase/migrations/20261229193008_create_user_roles_and_issues.sql)): UUID primary key, Auth user reference, constrained role values, optional authority/ward scope, and RLS enabled with default deny. Policies remain in Phase 2.4.
+    - [x] `issues` ([migration](supabase/migrations/20261229193008_create_user_roles_and_issues.sql)): UUID primary key, reporter and current authority references, optional area and WGS84 point, declared/system/effective severity, status, government response, filing/escalation timestamps, and RLS enabled with default deny. Policies remain in Phase 2.4.
+    - [x] `issue_photos` ([migration](supabase/migrations/20261229193652_create_issue_photos_votes_and_flags.sql)): Storage object path and validated image metadata (MIME, dimensions, SHA-256); no base64. RLS enabled; policies remain in Phase 2.4.
+    - [x] `issue_votes` ([migration](supabase/migrations/20261229193652_create_issue_photos_votes_and_flags.sql)): composite primary key `(issue_id, user_id)` enforces one vote per account per issue. RLS enabled; policies remain in Phase 2.4.
+    - [x] `issue_flags` ([migration](supabase/migrations/20261229193652_create_issue_photos_votes_and_flags.sql)): composite primary key `(issue_id, user_id)`, required reason, and pending moderation queue status; flags do not decrement vote counts. RLS enabled; policies remain in Phase 2.4.
+    - [x] `escalations` ([migration](supabase/migrations/20261229193949_create_escalations_updates_campaigns.sql)): UUID-keyed append-only authority transition ledger; update/delete blocked by trigger. RLS enabled; insert/read policies remain in Phase 2.4.
+    - [x] `issue_updates` ([migration](supabase/migrations/20261229193949_create_escalations_updates_campaigns.sql)): UUID-keyed official notes with optional Storage proof-image paths. RLS enabled; officer authorization remains in Phase 2.4.
+    - [x] `campaigns` ([migration](supabase/migrations/20261229193949_create_escalations_updates_campaigns.sql)): UUID-keyed, area-scoped campaigns with author, status, and schedule fields. RLS enabled; verified `authority_officer`/`admin` authorship remains to be enforced by Phase 2.4 policies.
 
 - [ ] **2.3 Replace demo OTP auth** — [AuthGate.tsx](src/components/AuthGate.tsx)
-  - Integrate **Supabase Phone Auth** backed by **MSG91 / Twilio** (for India, start **DLT SMS template registration** early—it takes time!).
-  - Use short-lived OTPs (5 min), strict max attempts (3–5), and server-enforced resend cooldowns (60s).
-  - **Never expose phone numbers** in public queries or `issues` rows. Create a public-safe view/DTO exposing only `reporter_verified: boolean` (and an optional opaque handle).
-  - Store session in `HttpOnly`, `Secure`, `SameSite=Lax` cookies via `@supabase/ssr` (not `localStorage`).
+  - [x] Replace the displayed demo code with Supabase Phone Auth `signInWithOtp` / `verifyOtp` through server route handlers; accept international E.164 numbers.
+  - [x] Add local fixed test OTPs and a 60-second resend cooldown in Supabase Auth config.
+  - [ ] Add a five-attempt-per-five-minute verification limit per IP. The current `verify-otp` route has no attempt limiter; use shared storage for reliable enforcement across server instances before hosted release.
+  - [x] Store and refresh sessions in `HttpOnly`, `SameSite=Lax` cookies, with `Secure` enabled in production, using `@supabase/ssr` and Next.js Proxy.
+  - [x] Initialize the app's verified state from Supabase Auth's server-verified `phone_confirmed_at`; keep phone out of public issue data.
+  - [ ] Set SMS OTP expiry to five minutes in the Auth configuration; the current Supabase CLI config does not expose a local SMS expiry option.
+  - [ ] Configure hosted Supabase phone auth and a production SMS provider (plus country-specific registration such as India DLT) before real-user delivery.
 
-- [ ] **2.4 Implement strict Row-Level Security (RLS) & RBAC**
-  - Enable RLS on **every** table (`ALTER TABLE ... ENABLE ROW LEVEL SECURITY`). Default deny.
-  - Define exact policies:
-    - Public `SELECT`: non-hidden `issues`, `issue_photos`, `escalations`, `authorities`, `campaigns`, `issue_updates` (no PII).
-    - `issues` `INSERT`: verified resident only; server computes `reporter_id = auth.uid()`, `status = 'open'`, `level = 0`, and `system_sev` (ignore client-supplied status/level/verified flags).
-    - `issue_votes` `INSERT`/`DELETE`: verified resident only, own `user_id` only, only while issue is open/escalated.
-    - `issue_flags` `INSERT`: verified resident only, own `user_id` only (triggers moderator threshold review, **never** directly lowers `metoo`).
-    - `issues` `UPDATE` (`resolved`, `gov_response = 'no_funds'`, official notes): **only** `authority_officer` assigned to the issue's current authority (or `admin`).
-    - `escalations`: **no client `INSERT`/`UPDATE`/`DELETE`**—only the server service role / security-definer cron job can write.
-    - `campaigns`: `INSERT`/`UPDATE` **only** by `authority_officer`/`admin` for their assigned ward/city.
-  - **Verify:** Write automated policy tests verifying an anonymous user and a normal resident cannot escalate, resolve, mark `no_funds`, cast 2 votes, or read another user's phone number.
+- [x] **2.4 Implement strict Row-Level Security (RLS) & RBAC** — [RLS migration](supabase/migrations/20261229214948_implement_rls_and_rbac.sql), [policy tests](supabase/tests/rls_policies.test.sql)
+  - [x] Enable RLS on every public application table with default-deny policies and least-privilege table/column grants.
+  - [x] Allow public reads only for visible issues, safe photo/update/escalation metadata, reference areas/authorities, and published/scoped campaigns; omit reporter and author IDs from public views and block phone access.
+  - [x] Auto-enroll phone-confirmed Auth users as residents. Permit issue filing only through `file_issue`, which assigns `reporter_id`, status, and the most specific active authority and computes initial severity on the server.
+  - [x] Restrict votes and flags to verified residents, their own account, and active issues; composite keys prevent duplicates. Flags remain a moderation queue and never alter vote counts.
+  - [x] Restrict issue resolution/no-funds updates and official issue notes to verified officers assigned to the current authority or admins. Scope campaign writes to assigned officers/admins.
+  - [x] Deny client writes to the append-only escalation ledger. Photo metadata writes remain denied until the secure upload pipeline in Phase 3.2.
+  - [x] **Verify:** 22 pgTAP policy checks pass for resident, anonymous, assigned-officer, and admin behavior, including duplicate votes/flags, issue creation, severity/authority assignment, campaign scope, and phone privacy.
 
 ---
 
@@ -140,7 +144,7 @@ Moves trust from browser JS to PostgreSQL + Auth. This is the single most import
 Removes all remaining client trust assumptions and protects production availability/privacy.
 
 - [ ] **3.1 Move escalation & severity logic server-side**
-  - Port `credOk()`, `effectiveSeverity()`, and `escalateStep()` from [credibility.ts](src/lib/credibility.ts) and [severity.ts](src/lib/severity.ts) to a server-side job (`pg_cron` + SQL function, or Supabase Edge Function / **Trigger.dev** / **Inngest**).
+  - Port `credOk()`, `effectiveSeverity()`, and `escalateStep()` from [credibility.ts](src/domain/credibility.ts) and [severity.ts](src/domain/severity.ts) to a server-side job (`pg_cron` + SQL function, or Supabase Edge Function / **Trigger.dev** / **Inngest**).
   - Run on a schedule (e.g., every 5–15 minutes) using `SELECT ... FOR UPDATE SKIP LOCKED` for idempotency so double-runs can never skip two rungs at once.
   - Write each transition to the append-only `escalations` table and trigger notifications.
   - Delete the client `setInterval(() => tick(), 1000)` loop from [providers.tsx](src/app/providers.tsx#L11-L14); clients only read authoritative timestamps and compute countdown display locally.

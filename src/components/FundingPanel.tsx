@@ -1,8 +1,8 @@
 "use client";
 
-import type { Issue } from "@/lib/types";
-import { fmtINR } from "@/lib/format";
-import { medianDays } from "@/lib/severity";
+import type { Issue } from "@/domain/types";
+import { fmtINR } from "@/domain/format";
+import { medianDays } from "@/domain/severity";
 import { useCivora } from "@/lib/store";
 
 export function FundingPanel({ issue }: { issue: Issue }) {
@@ -10,11 +10,12 @@ export function FundingPanel({ issue }: { issue: Issue }) {
   const markNoFunds = useCivora((s) => s.markNoFunds);
   const pledge = useCivora((s) => s.pledge);
   const canAct = user.verified;
+  const canManage = user.roles?.includes("authority_officer") || user.roles?.includes("admin");
 
   if (issue.status === "resolved") return null;
 
   if (issue.govResponse !== "no_funds") {
-    if (issue.status === "escalated" && canAct) {
+    if (issue.status === "escalated" && (typeof issue.id === "number" ? canAct : canManage)) {
       return (
         <div className="my-3 p-3 rounded-xl bg-paper border border-dashed border-line">
           <div className="text-[11px] font-bold uppercase tracking-wide text-muted mb-2.5">Authority response</div>
@@ -64,9 +65,9 @@ export function FundingPanel({ issue }: { issue: Issue }) {
         <div className="flex items-center gap-2 text-xs font-semibold px-3 py-2.5 rounded-xl bg-resolved/10 text-resolved">
           <span className="w-2.5 h-2.5 rounded-full bg-resolved" /> Goal met — partner notified to begin work
         </div>
-      ) : canAct ? (
+      ) : typeof issue.id === "number" && canAct ? (
         <button
-          onClick={() => pledge(issue.id)}
+          onClick={() => { if (typeof issue.id === "number") pledge(issue.id); }}
           className="w-full text-white bg-ladder font-bold text-[15px] py-3.5 rounded-xl active:scale-[0.99]"
         >
           Pledge support (demo — no real payment)
