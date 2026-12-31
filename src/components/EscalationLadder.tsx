@@ -1,9 +1,9 @@
 "use client";
 
-import type { Issue } from "@/lib/types";
-import { LADDER } from "@/lib/ladder";
-import { credOk } from "@/lib/credibility";
-import { fmtAge } from "@/lib/format";
+import type { Issue } from "@/domain/types";
+import { LADDER } from "@/domain/ladder";
+import { credOk } from "@/domain/credibility";
+import { fmtAge } from "@/domain/format";
 import { useNow } from "./useNow";
 
 export function EscalationLadder({ issue }: { issue: Issue }) {

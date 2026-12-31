@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import type { Issue } from "@/lib/types";
-import { fmtAge } from "@/lib/format";
-import { effectiveSeverity } from "@/lib/severity";
+import type { Issue } from "@/domain/types";
+import { fmtAge } from "@/domain/format";
+import { effectiveSeverity } from "@/domain/severity";
 import { SeverityPill, StatusPill, CatPill, ReporterBadge } from "./Pills";
 import { Clock } from "./Clock";
 import { useNow } from "./useNow";

@@ -1,5 +1,5 @@
-import type { Campaign, Issue, Rung, Severity } from "./types";
-import { BASE_RUNG_MS, LADDER } from "./ladder";
+import type { Campaign, Issue, Rung, Severity } from "../domain/types";
+import { BASE_RUNG_MS, LADDER } from "../domain/ladder";
 
 function escapeXml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {

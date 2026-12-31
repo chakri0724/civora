@@ -1,8 +1,8 @@
-import type { Issue } from "@/lib/types";
-import { SEV_NAME } from "@/lib/ladder";
-import { credChecks } from "@/lib/credibility";
-import { systemSeverity, effectiveSeverity, severityReason } from "@/lib/severity";
-import type { Severity } from "@/lib/types";
+import type { Issue } from "@/domain/types";
+import { SEV_NAME } from "@/domain/ladder";
+import { credChecks } from "@/domain/credibility";
+import { systemSeverity, effectiveSeverity, severityReason } from "@/domain/severity";
+import type { Severity } from "@/domain/types";
 
 function Check({ on, children }: { on: boolean; children: React.ReactNode }) {
   return (

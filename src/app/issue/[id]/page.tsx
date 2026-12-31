@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { useCivora } from "@/lib/store";
 import { requestAuth } from "@/components/AppShell";
-import { fmtAge } from "@/lib/format";
-import { effectiveSeverity } from "@/lib/severity";
+import { fmtAge } from "@/domain/format";
+import { effectiveSeverity } from "@/domain/severity";
 import { SeverityPill, StatusPill, CatPill, ReporterBadge } from "@/components/Pills";
 import { SeverityPanel, CredibilityCheck } from "@/components/CredibilitySeverity";
 import { FundingPanel, ResolutionNote } from "@/components/FundingPanel";
@@ -16,8 +16,8 @@ import { useNow } from "@/components/useNow";
 export default function IssueDetailPage() {
   const params = useParams();
   const rawId = params.id;
-  const id = typeof rawId === "string" && /^\d+$/.test(rawId) ? Number(rawId) : Number.NaN;
-  const validIssueId = Number.isSafeInteger(id) && id > 0;
+  const id: number | string = typeof rawId === "string" && /^\d+$/.test(rawId) ? Number(rawId) : (typeof rawId === "string" && /^[0-9a-f-]{36}$/i.test(rawId) ? rawId : "");
+  const validIssueId = typeof id === "number" ? Number.isSafeInteger(id) && id > 0 : Boolean(id);
   const issue = useCivora((s) => (validIssueId ? s.issues.find((i) => i.id === id) : undefined));
   const user = useCivora((s) => s.user);
   const metoo = useCivora((s) => s.metoo);
@@ -31,6 +31,7 @@ export default function IssueDetailPage() {
   if (!validIssueId) return <p className="text-muted italic text-center py-6 text-[13px]">Invalid issue ID.</p>;
   if (!issue) return <p className="text-muted italic text-center py-6 text-[13px]">Issue not found.</p>;
   const canAct = user.verified;
+  const canManage = user.roles?.includes("authority_officer") || user.roles?.includes("admin");
   const communityActionsClosed = issue.status === "resolved" || issue.govResponse === "no_funds";
 
   return (
@@ -104,15 +105,15 @@ export default function IssueDetailPage() {
               {communityActionsClosed ? "Flagging closed" : alreadyFlagged ? "Flag submitted" : "Not real"}
             </button>
           )}
-          {canAct && issue.status !== "resolved" && (
+          {canAct && (typeof issue.id === "number" || canManage) && issue.status !== "resolved" && (
             <button onClick={() => resolve(issue.id)} className="text-xs font-bold px-3.5 py-2.5 rounded-xl border border-resolved text-resolved bg-card active:scale-95">
               Resolved
             </button>
           )}
         </div>
-        {canAct && issue.status !== "resolved" && (
+        {canAct && (typeof issue.id === "number" || canManage) && issue.status !== "resolved" && (
           <div className="text-[10.5px] text-muted mt-2.5 p-2.5 rounded-lg bg-paper border border-dashed border-line">
-            Prototype only: “Resolved” simulates an authority action. Phase 2 will restrict resolution to assigned officers.
+            {typeof issue.id === "number" ? "Prototype only: this demo action is local." : "Only an officer assigned to the issue’s current authority can save this action."}
           </div>
         )}
         {!canAct && (

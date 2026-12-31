@@ -12,7 +12,7 @@ export interface Rung {
 }
 
 export interface Issue {
-  id: number;
+  id: number | string;
   title: string;
   cat: string;
   ward: string;
@@ -20,11 +20,15 @@ export interface Issue {
   desc: string;
   photos: string[]; // data URLs in the prototype; storage URLs in production
   declaredSev: Severity;
+  systemSev?: Severity;
+  effectiveSev?: Severity;
   reporterVerified: boolean;
   filed: number;
   level: number; // current rung index
   status: IssueStatus;
   metoo: number;
+  hasVoted?: boolean;
+  hasFlagged?: boolean;
   histDays: number | null; // seeded historical resolution time
   resolvedMs: number | null; // measured this session
   govResponse: GovResponse;
@@ -36,6 +40,7 @@ export interface Issue {
 }
 
 export interface Campaign {
+  id?: string;
   type: "health" | "safety" | "deadline" | "civic" | "env";
   authority: string;
   title: string;
@@ -52,4 +57,5 @@ export interface AuthorityRung {
 export interface User {
   verified: boolean;
   phone: string | null;
+  roles?: Array<"resident" | "authority_officer" | "ngo_partner" | "admin">;
 }

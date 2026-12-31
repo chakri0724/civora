@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { Campaign } from "@/lib/types";
+import type { Campaign } from "@/domain/types";
 
 const TYPE_LABEL: Record<Campaign["type"], string> = {
   health: "Health",

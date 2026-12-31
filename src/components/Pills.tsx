@@ -1,7 +1,7 @@
-import type { Issue, Severity } from "@/lib/types";
-import { SEV_NAME } from "@/lib/ladder";
-import { effectiveSeverity } from "@/lib/severity";
-import { credOk } from "@/lib/credibility";
+import type { Issue, Severity } from "@/domain/types";
+import { SEV_NAME } from "@/domain/ladder";
+import { effectiveSeverity } from "@/domain/severity";
+import { credOk } from "@/domain/credibility";
 
 const SEV_BG: Record<Severity, string> = {
   1: "bg-sev-low",

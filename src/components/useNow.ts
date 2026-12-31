@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useCivora } from "@/lib/store";
-import { DEMO_SEED_TIME } from "@/lib/time";
+import { DEMO_SEED_TIME } from "@/domain/time";
 
 export function useNow(intervalMs = 1000): number {
   const initializeDemo = useCivora((s) => s.initializeDemo);

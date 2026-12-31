@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { Providers } from "./providers";
+import { createClient, hasSupabaseConfig } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Civora — Civic Issue Tracker",
@@ -20,11 +21,31 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  let initialUser: import("@/domain/types").User = { verified: false, phone: null };
+  if (hasSupabaseConfig()) {
+    try {
+      const supabase = await createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user?.phone && user.phone_confirmed_at) {
+        const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+        initialUser = {
+          verified: true,
+          phone: user.phone,
+          roles: (roles ?? []).map((entry) => entry.role).filter((role): role is "resident" | "authority_officer" | "ngo_partner" | "admin" => ["resident", "authority_officer", "ngo_partner", "admin"].includes(role)),
+        };
+      }
+    } catch {
+      // Keep read-only browsing available when the local Supabase service is stopped.
+    }
+  }
+
   return (
     <html lang="en">
       <body className="font-sans">
-        <Providers>
+        <Providers initialUser={initialUser}>
           <AppShell>{children}</AppShell>
         </Providers>
       </body>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCivora } from "@/lib/store";
 import { requestAuth } from "@/components/AppShell";
-import { CATEGORIES, SEV_CADENCE_DAYS, SEV_NAME } from "@/lib/ladder";
-import { medianDays, HISTORY } from "@/lib/severity";
-import type { Severity } from "@/lib/types";
+import { CATEGORIES, SEV_CADENCE_DAYS, SEV_NAME } from "@/domain/ladder";
+import { medianDays, HISTORY } from "@/domain/severity";
+import type { Severity } from "@/domain/types";
+import { CreateIssueSchema } from "@/domain/schemas";
 import { ALLOWED_IMAGE_TYPES, MAX_INPUT_PHOTO_BYTES, compressPhoto } from "@/utils/photo";
 
 const MAX_PHOTOS = 4;
@@ -24,6 +25,7 @@ export default function ReportPage() {
   const router = useRouter();
   const user = useCivora((s) => s.user);
   const fileIssue = useCivora((s) => s.fileIssue);
+  const setDatabaseIssues = useCivora((s) => s.setDatabaseIssues);
 
   const [title, setTitle] = useState("");
   const [cat, setCat] = useState<string>(CATEGORIES[0]);
@@ -33,7 +35,23 @@ export default function ReportPage() {
   const [photoError, setPhotoError] = useState("");
   const [titleError, setTitleError] = useState("");
   const [processingPhotos, setProcessingPhotos] = useState(0);
+  const [areas, setAreas] = useState<Array<{ id: string; name: string }>>([]);
+  const [areaId, setAreaId] = useState("");
+  const [databaseConfigured, setDatabaseConfigured] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const pendingPhotoKeys = useRef(new Set<string>());
+
+  useEffect(() => {
+    void fetch("/api/areas")
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload) => {
+        if (!payload?.configured || !Array.isArray(payload.areas)) return;
+        setDatabaseConfigured(true);
+        setAreas(payload.areas);
+        setAreaId((current) => current || payload.areas[0]?.id || "");
+      })
+      .catch(() => {});
+  }, []);
 
   function handleFiles(files: FileList | null) {
     if (!files) return;
@@ -89,22 +107,61 @@ export default function ReportPage() {
     if (errors.length) setPhotoError(errors.join(" "));
   }
 
-  function submit() {
+  async function submit() {
     if (processingPhotos > 0) {
       setPhotoError("Please wait for photo compression to finish before filing.");
       return;
     }
-    const trimmedTitle = title.trim();
-    if (trimmedTitle.length < MIN_TITLE_LENGTH || trimmedTitle.length > MAX_TITLE_LENGTH) {
-      setTitleError(`Title must be ${MIN_TITLE_LENGTH}–${MAX_TITLE_LENGTH} characters after trimming.`);
+    const result = CreateIssueSchema.safeParse({
+      title,
+      cat,
+      declaredSev: sev,
+      desc,
+      photos: photos.map((photo) => photo.src),
+    });
+    if (!result.success) {
+      const issue = result.error.issues[0];
+      if (issue?.path[0] === "title") setTitleError(issue.message);
+      else setPhotoError(issue?.message ?? "Please check the issue details and try again.");
       return;
     }
     setTitleError("");
+    setPhotoError("");
     if (!user.verified) {
       requestAuth();
       return;
     }
-    fileIssue({ title: trimmedTitle, cat, declaredSev: sev, desc: desc.trim(), photos: photos.map((photo) => photo.src) });
+    if (databaseConfigured) {
+      if (!areaId) {
+        setPhotoError("Choose a reporting area before filing.");
+        return;
+      }
+      setSubmitting(true);
+      try {
+        const response = await fetch("/api/issues", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ title: result.data.title, cat: result.data.cat, declaredSev: result.data.declaredSev, desc: result.data.desc, areaId }),
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => null);
+          setPhotoError(payload?.error ?? "The report could not be saved. Please try again.");
+          return;
+        }
+        const feedResponse = await fetch("/api/issues");
+        if (feedResponse.ok) {
+          const payload = await feedResponse.json();
+          if (Array.isArray(payload.issues)) setDatabaseIssues(payload.issues);
+        }
+      } catch {
+        setPhotoError("Could not reach the server. Your report has not been saved.");
+        return;
+      } finally {
+        setSubmitting(false);
+      }
+    } else {
+      fileIssue(result.data);
+    }
     setTitle("");
     setDesc("");
     setPhotos([]);
@@ -125,8 +182,18 @@ export default function ReportPage() {
           <path d="M12 21s-7-6.3-7-11a7 7 0 1 1 14 0c0 4.7-7 11-7 11z" />
           <circle cx="12" cy="10" r="2.5" />
         </svg>
-        Your local area
+        {databaseConfigured ? "Select your reporting area" : "Local area"}
       </div>
+
+      {databaseConfigured && (
+        <div className="mb-3.5">
+          <label htmlFor="report-area" className="block text-[11px] uppercase tracking-wide text-muted font-bold mb-1.5">Ward or local area</label>
+          <select id="report-area" value={areaId} onChange={(event) => setAreaId(event.target.value)} className="w-full text-base bg-paper border border-line rounded-xl px-3 py-3 outline-none focus:border-ladder">
+            {areas.length === 0 && <option value="">No reporting areas configured</option>}
+            {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+          </select>
+        </div>
+      )}
 
       <label className="block text-[11px] uppercase tracking-wide text-muted font-bold mb-1.5">Photo evidence — needed to escalate</label>
       <div className="flex gap-2.5 mb-1">
@@ -170,6 +237,7 @@ export default function ReportPage() {
         JPEG, PNG, or WebP · up to {MAX_PHOTOS} photos · originals up to {MAX_INPUT_PHOTO_BYTES / (1024 * 1024)} MB; compressed before storing
       </div>
       <div className="text-[10.5px] text-muted mb-1">Selecting the same file again replaces its existing attachment.</div>
+      {databaseConfigured && <div className="text-[10.5px] text-muted mb-2">Photo upload is not connected yet. Attached previews stay on this device and will not be included with the saved report.</div>}
       {photoError && <div role="alert" className="text-[11px] text-red-700 dark:text-red-300 mb-2">{photoError}</div>}
       {photos.length > 0 && (
         <div className="flex gap-2 flex-wrap mt-2.5">
@@ -264,10 +332,10 @@ export default function ReportPage() {
 
       <button
         onClick={submit}
-        disabled={processingPhotos > 0}
+        disabled={processingPhotos > 0 || submitting}
         className="w-full bg-ink text-paper text-[15px] font-bold py-3.5 rounded-[14px] active:scale-[0.985] active:bg-escalate disabled:opacity-60 disabled:cursor-wait"
       >
-        {processingPhotos > 0 ? "Preparing photos…" : user.verified ? "File issue" : "Verify your number to file"}
+        {processingPhotos > 0 ? "Preparing photos…" : submitting ? "Saving report…" : user.verified ? "File issue" : "Verify your number to file"}
       </button>
 
       <div className="text-[11px] text-[#8a6a1f] dark:text-amber mt-3 px-3 py-2.5 bg-amber/10 rounded-[10px] leading-snug">

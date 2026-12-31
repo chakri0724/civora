@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isDetail = pathname.startsWith("/issue/");
   const isCollection = pathname === "/feed" || pathname === "/campaigns";
   const head = TITLES[pathname] ?? { title: "Issue detail", sub: "Full report, photos and escalation trail." };
-  const maskedPhone = user.phone ? `+91 ${user.phone.slice(0, 2)}XXXX${user.phone.slice(-2)}` : "";
+  const maskedPhone = user.phone ? `•••• ${user.phone.slice(-2)}` : "";
 
   return (
     <div className="min-h-screen bg-paper">
